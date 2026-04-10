@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rank Table</title>
+  <style>
+    :root {
+      --bg: #0f1013;
+      --bg2: #171920;
+      --panel: #181b22;
+      --panel2: #111318;
+      --grid: #7e5b2c;
+      --grid2: #4e3a1f;
+      --text: #f3efe6;
+      --muted: #b5ab9a;
+      --accent: #d79a3b;
+      --accent2: #ffbf59;
+      --row: rgba(215, 154, 59, 0.16);
+      --col: rgba(255, 191, 89, 0.11);
+      --sel: rgba(255, 200, 92, 0.42);
+      --lock: rgba(255, 158, 56, 0.55);
+      --shadow: rgba(0,0,0,.35);
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, Helvetica, sans-serif;
+      background:
+        radial-gradient(circle at top right, rgba(215,154,59,.08), transparent 20%),
+        linear-gradient(180deg, var(--bg2), var(--bg));
+      color: var(--text);
+    }
+    .page {
+      max-width: 1700px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+    .layout {
+      display: grid;
+      grid-template-columns: 320px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    .panel, .info-card, .table-box {
+      background: linear-gradient(180deg, var(--panel), var(--panel2));
+      border: 1px solid var(--grid2);
+      border-radius: 16px;
+      box-shadow: 0 12px 28px var(--shadow);
+    }
+    .panel {
+      padding: 16px;
+      position: sticky;
+      top: 16px;
+    }
+    .title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 8px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 24px;
+      color: var(--accent2);
+    }
+    .badge {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--grid2);
+      color: var(--accent2);
+      background: rgba(215,154,59,.08);
+    }
+    p {
+      margin: 0 0 14px 0;
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .control {
+      margin-bottom: 12px;
+    }
+    label {
+      display: block;
+      margin-bottom: 6px;
+      color: var(--accent);
+      font-weight: 700;
+    }
+    select, button {
+      width: 100%;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--grid);
+      background: #0c0f15;
+      color: var(--text);
+      font-size: 16px;
+    }
+    .button-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      cursor: pointer;
+      font-weight: 700;
+    }
+    button:hover {
+      background: #141923;
+    }
+    .table-wrap {
+      display: grid;
+      gap: 12px;
+    }
+    .info-card {
+      padding: 14px 16px;
+    }
+    .info-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .info-head h2 {
+      margin: 0;
+      color: var(--accent2);
+      font-size: 18px;
+    }
+    .pill {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--grid2);
+      color: var(--muted);
+    }
+    .pill.locked {
+      color: var(--accent2);
+      background: rgba(215,154,59,.08);
+    }
+    .big {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 6px;
+    }
+    .sub {
+      font-size: 14px;
+      color: var(--muted);
+      line-height: 1.45;
+    }
+    .table-box {
+      overflow: auto;
+    }
+    table {
+      border-collapse: collapse;
+      width: max-content;
+      min-width: 100%;
+    }
+    th, td {
+      border: 1px solid var(--grid2);
+      padding: 10px 14px;
+      text-align: center;
+      white-space: nowrap;
+      font-size: 20px;
+      line-height: 1.1;
+    }
+    th {
+      background: linear-gradient(180deg, #22170f, #1a130d);
+      color: var(--accent2);
+      font-weight: 800;
+      user-select: none;
+    }
+    td {
+      background: rgba(255,255,255,.01);
+      color: var(--text);
+      cursor: pointer;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .sticky-top {
+      position: sticky;
+      top: 0;
+      z-index: 4;
+    }
+    .sticky-left {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+    }
+    .corner.sticky-left {
+      z-index: 5;
+    }
+    .row-active {
+      background: var(--row) !important;
+    }
+    .col-active {
+      background: var(--col) !important;
+    }
+    .header-active {
+      background: linear-gradient(180deg, #3b2712, #291b0f) !important;
+    }
+    .selected-cell {
+      background: var(--sel) !important;
+      box-shadow: inset 0 0 0 2px rgba(255,191,89,.65);
+      font-weight: 800;
+    }
+    .locked-cell {
+      background: var(--lock) !important;
+      box-shadow: inset 0 0 0 2px rgba(255,191,89,.9), 0 0 18px rgba(255,160,60,.18);
+      font-weight: 800;
+      color: #fff;
+    }
+    @media (max-width: 1040px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+      .panel {
+        position: static;
+      }
+    }
+    @media (max-width: 720px) {
+      .page {
+        padding: 10px;
+      }
+      .button-row {
+        grid-template-columns: 1fr;
+      }
+      th, td {
+        font-size: 16px;
+        padding: 10px 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="layout">
+      <aside class="panel">
+        <div class="title">
+          <h1>Rank Table</h1>
+          <span class="badge">v3.1</span>
+        </div>
+        <p>Hover any cell on desktop or tap any cell on mobile. Tap the same cell again to lock or unlock it.</p>
+
+        <div class="control">
+          <label for="platingSelect">Plating</label>
+          <select id="platingSelect">
+            <option value="0">None</option>
+            <option value="0.2">Very low (+20%)</option>
+            <option value="0.4">Low (+40%)</option>
+            <option value="0.6">Medium (+60%)</option>
+            <option value="0.8">High (+80%)</option>
+            <option value="1.0">Very high (+100%)</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label for="attackerSelect">Attacker</label>
+          <select id="attackerSelect">
+            <option value="">Select attacker</option>
+            <option value="D B">D B</option>
+<option value="Picci">Picci</option>
+<option value="S L">S L</option>
+<option value="P P">P P</option>
+<option value="Thief">Thief</option>
+<option value="Asso">Asso</option>
+<option value="Mob">Mob</option>
+<option value="Sold">Sold</option>
+<option value="Swin">Swin</option>
+<option value="Assa">Assa</option>
+<option value="L C">L C</option>
+<option value="Chief">Chief</option>
+<option value="Brug">Brug</option>
+<option value="GF/FL">GF/FL</option>
+          </select>
+        </div>
+
+        <div class="control">
+          <label for="targetSelect">Target</label>
+          <select id="targetSelect">
+            <option value="">Select target</option>
+            <option value="D B">D B</option>
+<option value="Picci">Picci</option>
+<option value="S L">S L</option>
+<option value="P P">P P</option>
+<option value="Thief">Thief</option>
+<option value="Asso">Asso</option>
+<option value="Mob">Mob</option>
+<option value="Sold">Sold</option>
+<option value="Swin">Swin</option>
+<option value="Assa">Assa</option>
+<option value="L C">L C</option>
+<option value="Chief">Chief</option>
+<option value="Brug">Brug</option>
+<option value="GF/FL">GF/FL</option>
+          </select>
+        </div>
+
+        <div class="button-row">
+          <button id="findBtn" type="button">Find matchup</button>
+          <button id="clearBtn" type="button">Clear</button>
+        </div>
+      </aside>
+
+      <section class="table-wrap">
+        <div class="info-card">
+          <div class="info-head">
+            <h2>Selected matchup</h2>
+            <span id="lockPill" class="pill">Preview</span>
+          </div>
+          <div id="bigLine" class="big">No matchup selected yet.</div>
+          <div id="subLine" class="sub">Hover or tap a value in the table to see the full row and column.</div>
+        </div>
+
+        <div class="table-box">
+          <table id="rankTable"><thead><tr><th class="corner sticky-top sticky-left">X</th><th class="col-header sticky-top" data-col="1" data-rank="D B">D B</th><th class="col-header sticky-top" data-col="2" data-rank="Picci">Picci</th><th class="col-header sticky-top" data-col="3" data-rank="S L">S L</th><th class="col-header sticky-top" data-col="4" data-rank="P P">P P</th><th class="col-header sticky-top" data-col="5" data-rank="Thief">Thief</th><th class="col-header sticky-top" data-col="6" data-rank="Asso">Asso</th><th class="col-header sticky-top" data-col="7" data-rank="Mob">Mob</th><th class="col-header sticky-top" data-col="8" data-rank="Sold">Sold</th><th class="col-header sticky-top" data-col="9" data-rank="Swin">Swin</th><th class="col-header sticky-top" data-col="10" data-rank="Assa">Assa</th><th class="col-header sticky-top" data-col="11" data-rank="L C">L C</th><th class="col-header sticky-top" data-col="12" data-rank="Chief">Chief</th><th class="col-header sticky-top" data-col="13" data-rank="Brug">Brug</th><th class="col-header sticky-top" data-col="14" data-rank="GF/FL">GF/FL</th></tr></thead><tbody><tr><th class="row-header sticky-left" data-row="1" data-rank="D B">D B</th><td tabindex="0" data-row="1" data-col="1" data-base="501" data-attacker="D B" data-target="D B">501</td><td tabindex="0" data-row="1" data-col="2" data-base="651" data-attacker="Picci" data-target="D B">651</td><td tabindex="0" data-row="1" data-col="3" data-base="901" data-attacker="S L" data-target="D B">901</td><td tabindex="0" data-row="1" data-col="4" data-base="N/A" data-attacker="P P" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="5" data-base="N/A" data-attacker="Thief" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="6" data-base="N/A" data-attacker="Asso" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="7" data-base="N/A" data-attacker="Mob" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="8" data-base="N/A" data-attacker="Sold" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="9" data-base="N/A" data-attacker="Swin" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="10" data-base="N/A" data-attacker="Assa" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="11" data-base="N/A" data-attacker="L C" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="12" data-base="N/A" data-attacker="Chief" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="13" data-base="N/A" data-attacker="Brug" data-target="D B">N/A</td><td tabindex="0" data-row="1" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="D B">N/A</td></tr><tr><th class="row-header sticky-left" data-row="2" data-rank="Picci">Picci</th><td tabindex="0" data-row="2" data-col="1" data-base="501" data-attacker="D B" data-target="Picci">501</td><td tabindex="0" data-row="2" data-col="2" data-base="601" data-attacker="Picci" data-target="Picci">601</td><td tabindex="0" data-row="2" data-col="3" data-base="801" data-attacker="S L" data-target="Picci">801</td><td tabindex="0" data-row="2" data-col="4" data-base="1001" data-attacker="P P" data-target="Picci">1001</td><td tabindex="0" data-row="2" data-col="5" data-base="N/A" data-attacker="Thief" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="6" data-base="N/A" data-attacker="Asso" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="7" data-base="N/A" data-attacker="Mob" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="8" data-base="N/A" data-attacker="Sold" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="9" data-base="N/A" data-attacker="Swin" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="10" data-base="N/A" data-attacker="Assa" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="11" data-base="N/A" data-attacker="L C" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Picci">N/A</td><td tabindex="0" data-row="2" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Picci">N/A</td></tr><tr><th class="row-header sticky-left" data-row="3" data-rank="S L">S L</th><td tabindex="0" data-row="3" data-col="1" data-base="351" data-attacker="D B" data-target="S L">351</td><td tabindex="0" data-row="3" data-col="2" data-base="601" data-attacker="Picci" data-target="S L">601</td><td tabindex="0" data-row="3" data-col="3" data-base="751" data-attacker="S L" data-target="S L">751</td><td tabindex="0" data-row="3" data-col="4" data-base="951" data-attacker="P P" data-target="S L">951</td><td tabindex="0" data-row="3" data-col="5" data-base="1.8k" data-attacker="Thief" data-target="S L">1.8k</td><td tabindex="0" data-row="3" data-col="6" data-base="N/A" data-attacker="Asso" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="7" data-base="N/A" data-attacker="Mob" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="8" data-base="N/A" data-attacker="Sold" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="9" data-base="N/A" data-attacker="Swin" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="10" data-base="N/A" data-attacker="Assa" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="11" data-base="N/A" data-attacker="L C" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="12" data-base="N/A" data-attacker="Chief" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="13" data-base="N/A" data-attacker="Brug" data-target="S L">N/A</td><td tabindex="0" data-row="3" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="S L">N/A</td></tr><tr><th class="row-header sticky-left" data-row="4" data-rank="P P">P P</th><td tabindex="0" data-row="4" data-col="1" data-base="251" data-attacker="D B" data-target="P P">251</td><td tabindex="0" data-row="4" data-col="2" data-base="501" data-attacker="Picci" data-target="P P">501</td><td tabindex="0" data-row="4" data-col="3" data-base="701" data-attacker="S L" data-target="P P">701</td><td tabindex="0" data-row="4" data-col="4" data-base="901" data-attacker="P P" data-target="P P">901</td><td tabindex="0" data-row="4" data-col="5" data-base="1.65k" data-attacker="Thief" data-target="P P">1.65k</td><td tabindex="0" data-row="4" data-col="6" data-base="4k" data-attacker="Asso" data-target="P P">4k</td><td tabindex="0" data-row="4" data-col="7" data-base="N/A" data-attacker="Mob" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="8" data-base="N/A" data-attacker="Sold" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="9" data-base="N/A" data-attacker="Swin" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="10" data-base="N/A" data-attacker="Assa" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="11" data-base="N/A" data-attacker="L C" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="12" data-base="N/A" data-attacker="Chief" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="13" data-base="N/A" data-attacker="Brug" data-target="P P">N/A</td><td tabindex="0" data-row="4" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="P P">N/A</td></tr><tr><th class="row-header sticky-left" data-row="5" data-rank="Thief">Thief</th><td tabindex="0" data-row="5" data-col="1" data-base="201" data-attacker="D B" data-target="Thief">201</td><td tabindex="0" data-row="5" data-col="2" data-base="451" data-attacker="Picci" data-target="Thief">451</td><td tabindex="0" data-row="5" data-col="3" data-base="651" data-attacker="S L" data-target="Thief">651</td><td tabindex="0" data-row="5" data-col="4" data-base="751" data-attacker="P P" data-target="Thief">751</td><td tabindex="0" data-row="5" data-col="5" data-base="1.5k" data-attacker="Thief" data-target="Thief">1.5k</td><td tabindex="0" data-row="5" data-col="6" data-base="3.8k" data-attacker="Asso" data-target="Thief">3.8k</td><td tabindex="0" data-row="5" data-col="7" data-base="6.5k" data-attacker="Mob" data-target="Thief">6.5k</td><td tabindex="0" data-row="5" data-col="8" data-base="N/A" data-attacker="Sold" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="9" data-base="N/A" data-attacker="Swin" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="10" data-base="N/A" data-attacker="Assa" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="11" data-base="N/A" data-attacker="L C" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Thief">N/A</td><td tabindex="0" data-row="5" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Thief">N/A</td></tr><tr><th class="row-header sticky-left" data-row="6" data-rank="Asso">Asso</th><td tabindex="0" data-row="6" data-col="1" data-base="201" data-attacker="D B" data-target="Asso">201</td><td tabindex="0" data-row="6" data-col="2" data-base="401" data-attacker="Picci" data-target="Asso">401</td><td tabindex="0" data-row="6" data-col="3" data-base="601" data-attacker="S L" data-target="Asso">601</td><td tabindex="0" data-row="6" data-col="4" data-base="651" data-attacker="P P" data-target="Asso">651</td><td tabindex="0" data-row="6" data-col="5" data-base="1.35k" data-attacker="Thief" data-target="Asso">1.35k</td><td tabindex="0" data-row="6" data-col="6" data-base="3.5k" data-attacker="Asso" data-target="Asso">3.5k</td><td tabindex="0" data-row="6" data-col="7" data-base="6k" data-attacker="Mob" data-target="Asso">6k</td><td tabindex="0" data-row="6" data-col="8" data-base="10k" data-attacker="Sold" data-target="Asso">10k</td><td tabindex="0" data-row="6" data-col="9" data-base="N/A" data-attacker="Swin" data-target="Asso">N/A</td><td tabindex="0" data-row="6" data-col="10" data-base="N/A" data-attacker="Assa" data-target="Asso">N/A</td><td tabindex="0" data-row="6" data-col="11" data-base="N/A" data-attacker="L C" data-target="Asso">N/A</td><td tabindex="0" data-row="6" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Asso">N/A</td><td tabindex="0" data-row="6" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Asso">N/A</td><td tabindex="0" data-row="6" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Asso">N/A</td></tr><tr><th class="row-header sticky-left" data-row="7" data-rank="Mob">Mob</th><td tabindex="0" data-row="7" data-col="1" data-base="151" data-attacker="D B" data-target="Mob">151</td><td tabindex="0" data-row="7" data-col="2" data-base="351" data-attacker="Picci" data-target="Mob">351</td><td tabindex="0" data-row="7" data-col="3" data-base="501" data-attacker="S L" data-target="Mob">501</td><td tabindex="0" data-row="7" data-col="4" data-base="551" data-attacker="P P" data-target="Mob">551</td><td tabindex="0" data-row="7" data-col="5" data-base="1.25k" data-attacker="Thief" data-target="Mob">1.25k</td><td tabindex="0" data-row="7" data-col="6" data-base="3.2k" data-attacker="Asso" data-target="Mob">3.2k</td><td tabindex="0" data-row="7" data-col="7" data-base="5k" data-attacker="Mob" data-target="Mob">5k</td><td tabindex="0" data-row="7" data-col="8" data-base="8k" data-attacker="Sold" data-target="Mob">8k</td><td tabindex="0" data-row="7" data-col="9" data-base="12.5k" data-attacker="Swin" data-target="Mob">12.5k</td><td tabindex="0" data-row="7" data-col="10" data-base="N/A" data-attacker="Assa" data-target="Mob">N/A</td><td tabindex="0" data-row="7" data-col="11" data-base="N/A" data-attacker="L C" data-target="Mob">N/A</td><td tabindex="0" data-row="7" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Mob">N/A</td><td tabindex="0" data-row="7" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Mob">N/A</td><td tabindex="0" data-row="7" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Mob">N/A</td></tr><tr><th class="row-header sticky-left" data-row="8" data-rank="Sold">Sold</th><td tabindex="0" data-row="8" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="Sold">Don&#x27;t</td><td tabindex="0" data-row="8" data-col="2" data-base="301" data-attacker="Picci" data-target="Sold">301</td><td tabindex="0" data-row="8" data-col="3" data-base="451" data-attacker="S L" data-target="Sold">451</td><td tabindex="0" data-row="8" data-col="4" data-base="501" data-attacker="P P" data-target="Sold">501</td><td tabindex="0" data-row="8" data-col="5" data-base="1.2k" data-attacker="Thief" data-target="Sold">1.2k</td><td tabindex="0" data-row="8" data-col="6" data-base="3k" data-attacker="Asso" data-target="Sold">3k</td><td tabindex="0" data-row="8" data-col="7" data-base="4.5k" data-attacker="Mob" data-target="Sold">4.5k</td><td tabindex="0" data-row="8" data-col="8" data-base="7.5k" data-attacker="Sold" data-target="Sold">7.5k</td><td tabindex="0" data-row="8" data-col="9" data-base="11k" data-attacker="Swin" data-target="Sold">11k</td><td tabindex="0" data-row="8" data-col="10" data-base="16k" data-attacker="Assa" data-target="Sold">16k</td><td tabindex="0" data-row="8" data-col="11" data-base="N/A" data-attacker="L C" data-target="Sold">N/A</td><td tabindex="0" data-row="8" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Sold">N/A</td><td tabindex="0" data-row="8" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Sold">N/A</td><td tabindex="0" data-row="8" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Sold">N/A</td></tr><tr><th class="row-header sticky-left" data-row="9" data-rank="Swin">Swin</th><td tabindex="0" data-row="9" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="Swin">Don&#x27;t</td><td tabindex="0" data-row="9" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="Swin">Don&#x27;t</td><td tabindex="0" data-row="9" data-col="3" data-base="401" data-attacker="S L" data-target="Swin">401</td><td tabindex="0" data-row="9" data-col="4" data-base="501" data-attacker="P P" data-target="Swin">501</td><td tabindex="0" data-row="9" data-col="5" data-base="1.15k" data-attacker="Thief" data-target="Swin">1.15k</td><td tabindex="0" data-row="9" data-col="6" data-base="2.8k" data-attacker="Asso" data-target="Swin">2.8k</td><td tabindex="0" data-row="9" data-col="7" data-base="4.25k" data-attacker="Mob" data-target="Swin">4.25k</td><td tabindex="0" data-row="9" data-col="8" data-base="7k" data-attacker="Sold" data-target="Swin">7k</td><td tabindex="0" data-row="9" data-col="9" data-base="10k" data-attacker="Swin" data-target="Swin">10k</td><td tabindex="0" data-row="9" data-col="10" data-base="14k" data-attacker="Assa" data-target="Swin">14k</td><td tabindex="0" data-row="9" data-col="11" data-base="30k" data-attacker="L C" data-target="Swin">30k</td><td tabindex="0" data-row="9" data-col="12" data-base="N/A" data-attacker="Chief" data-target="Swin">N/A</td><td tabindex="0" data-row="9" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Swin">N/A</td><td tabindex="0" data-row="9" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Swin">N/A</td></tr><tr><th class="row-header sticky-left" data-row="10" data-rank="Assa">Assa</th><td tabindex="0" data-row="10" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="Assa">Don&#x27;t</td><td tabindex="0" data-row="10" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="Assa">Don&#x27;t</td><td tabindex="0" data-row="10" data-col="3" data-base="Don&#x27;t" data-attacker="S L" data-target="Assa">Don&#x27;t</td><td tabindex="0" data-row="10" data-col="4" data-base="501" data-attacker="P P" data-target="Assa">501</td><td tabindex="0" data-row="10" data-col="5" data-base="1.1k" data-attacker="Thief" data-target="Assa">1.1k</td><td tabindex="0" data-row="10" data-col="6" data-base="2.5k" data-attacker="Asso" data-target="Assa">2.5k</td><td tabindex="0" data-row="10" data-col="7" data-base="4k" data-attacker="Mob" data-target="Assa">4k</td><td tabindex="0" data-row="10" data-col="8" data-base="6.5k" data-attacker="Sold" data-target="Assa">6.5k</td><td tabindex="0" data-row="10" data-col="9" data-base="8k" data-attacker="Swin" data-target="Assa">8k</td><td tabindex="0" data-row="10" data-col="10" data-base="13k" data-attacker="Assa" data-target="Assa">13k</td><td tabindex="0" data-row="10" data-col="11" data-base="24k" data-attacker="L C" data-target="Assa">24k</td><td tabindex="0" data-row="10" data-col="12" data-base="40k" data-attacker="Chief" data-target="Assa">40k</td><td tabindex="0" data-row="10" data-col="13" data-base="N/A" data-attacker="Brug" data-target="Assa">N/A</td><td tabindex="0" data-row="10" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="Assa">N/A</td></tr><tr><th class="row-header sticky-left" data-row="11" data-rank="L C">L C</th><td tabindex="0" data-row="11" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="L C">Don&#x27;t</td><td tabindex="0" data-row="11" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="L C">Don&#x27;t</td><td tabindex="0" data-row="11" data-col="3" data-base="Don&#x27;t" data-attacker="S L" data-target="L C">Don&#x27;t</td><td tabindex="0" data-row="11" data-col="4" data-base="Don&#x27;t" data-attacker="P P" data-target="L C">Don&#x27;t</td><td tabindex="0" data-row="11" data-col="5" data-base="1k" data-attacker="Thief" data-target="L C">1k</td><td tabindex="0" data-row="11" data-col="6" data-base="2.3k" data-attacker="Asso" data-target="L C">2.3k</td><td tabindex="0" data-row="11" data-col="7" data-base="3.5k" data-attacker="Mob" data-target="L C">3.5k</td><td tabindex="0" data-row="11" data-col="8" data-base="6k" data-attacker="Sold" data-target="L C">6k</td><td tabindex="0" data-row="11" data-col="9" data-base="8.5k" data-attacker="Swin" data-target="L C">8.5k</td><td tabindex="0" data-row="11" data-col="10" data-base="12k" data-attacker="Assa" data-target="L C">12k</td><td tabindex="0" data-row="11" data-col="11" data-base="22k" data-attacker="L C" data-target="L C">22k</td><td tabindex="0" data-row="11" data-col="12" data-base="35k" data-attacker="Chief" data-target="L C">35k</td><td tabindex="0" data-row="11" data-col="13" data-base="60k" data-attacker="Brug" data-target="L C">60k</td><td tabindex="0" data-row="11" data-col="14" data-base="N/A" data-attacker="GF/FL" data-target="L C">N/A</td></tr><tr><th class="row-header sticky-left" data-row="12" data-rank="Chief">Chief</th><td tabindex="0" data-row="12" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="Chief">Don&#x27;t</td><td tabindex="0" data-row="12" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="Chief">Don&#x27;t</td><td tabindex="0" data-row="12" data-col="3" data-base="Don&#x27;t" data-attacker="S L" data-target="Chief">Don&#x27;t</td><td tabindex="0" data-row="12" data-col="4" data-base="Don&#x27;t" data-attacker="P P" data-target="Chief">Don&#x27;t</td><td tabindex="0" data-row="12" data-col="5" data-base="Don&#x27;t" data-attacker="Thief" data-target="Chief">Don&#x27;t</td><td tabindex="0" data-row="12" data-col="6" data-base="2k" data-attacker="Asso" data-target="Chief">2k</td><td tabindex="0" data-row="12" data-col="7" data-base="3k" data-attacker="Mob" data-target="Chief">3k</td><td tabindex="0" data-row="12" data-col="8" data-base="5.5k" data-attacker="Sold" data-target="Chief">5.5k</td><td tabindex="0" data-row="12" data-col="9" data-base="7.5k" data-attacker="Swin" data-target="Chief">7.5k</td><td tabindex="0" data-row="12" data-col="10" data-base="11k" data-attacker="Assa" data-target="Chief">11k</td><td tabindex="0" data-row="12" data-col="11" data-base="20k" data-attacker="L C" data-target="Chief">20k</td><td tabindex="0" data-row="12" data-col="12" data-base="32k" data-attacker="Chief" data-target="Chief">32k</td><td tabindex="0" data-row="12" data-col="13" data-base="55k" data-attacker="Brug" data-target="Chief">55k</td><td tabindex="0" data-row="12" data-col="14" data-base="60k" data-attacker="GF/FL" data-target="Chief">60k</td></tr><tr><th class="row-header sticky-left" data-row="13" data-rank="Brug">Brug</th><td tabindex="0" data-row="13" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="3" data-base="Don&#x27;t" data-attacker="S L" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="4" data-base="Don&#x27;t" data-attacker="P P" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="5" data-base="Don&#x27;t" data-attacker="Thief" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="6" data-base="Don&#x27;t" data-attacker="Asso" data-target="Brug">Don&#x27;t</td><td tabindex="0" data-row="13" data-col="7" data-base="2.75k" data-attacker="Mob" data-target="Brug">2.75k</td><td tabindex="0" data-row="13" data-col="8" data-base="5.5k" data-attacker="Sold" data-target="Brug">5.5k</td><td tabindex="0" data-row="13" data-col="9" data-base="7k" data-attacker="Swin" data-target="Brug">7k</td><td tabindex="0" data-row="13" data-col="10" data-base="10k" data-attacker="Assa" data-target="Brug">10k</td><td tabindex="0" data-row="13" data-col="11" data-base="19k" data-attacker="L C" data-target="Brug">19k</td><td tabindex="0" data-row="13" data-col="12" data-base="27k" data-attacker="Chief" data-target="Brug">27k</td><td tabindex="0" data-row="13" data-col="13" data-base="50k" data-attacker="Brug" data-target="Brug">50k</td><td tabindex="0" data-row="13" data-col="14" data-base="60k" data-attacker="GF/FL" data-target="Brug">60k</td></tr><tr><th class="row-header sticky-left" data-row="14" data-rank="GF/FL">GF/FL</th><td tabindex="0" data-row="14" data-col="1" data-base="Don&#x27;t" data-attacker="D B" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="2" data-base="Don&#x27;t" data-attacker="Picci" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="3" data-base="Don&#x27;t" data-attacker="S L" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="4" data-base="Don&#x27;t" data-attacker="P P" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="5" data-base="Don&#x27;t" data-attacker="Thief" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="6" data-base="Don&#x27;t" data-attacker="Asso" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="7" data-base="Don&#x27;t" data-attacker="Mob" data-target="GF/FL">Don&#x27;t</td><td tabindex="0" data-row="14" data-col="8" data-base="N/A" data-attacker="Sold" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="9" data-base="N/A" data-attacker="Swin" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="10" data-base="N/A" data-attacker="Assa" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="11" data-base="N/A" data-attacker="L C" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="12" data-base="N/A" data-attacker="Chief" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="13" data-base="N/A" data-attacker="Brug" data-target="GF/FL">N/A</td><td tabindex="0" data-row="14" data-col="14" data-base="80k" data-attacker="GF/FL" data-target="GF/FL">80k</td></tr></tbody></table>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    const table = document.getElementById('rankTable');
+    const platingSelect = document.getElementById('platingSelect');
+    const attackerSelect = document.getElementById('attackerSelect');
+    const targetSelect = document.getElementById('targetSelect');
+    const findBtn = document.getElementById('findBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const bigLine = document.getElementById('bigLine');
+    const subLine = document.getElementById('subLine');
+    const lockPill = document.getElementById('lockPill');
+
+    let activeRow = null;
+    let activeCol = null;
+    let previewCell = null;
+    let lockedCell = null;
+
+    function parseValue(raw) {
+      const value = String(raw).trim().toLowerCase();
+      if (value === 'n/a' || value === "don't") return null;
+      if (value.endsWith('k')) {
+        const num = parseFloat(value.slice(0, -1));
+        if (Number.isNaN(num)) return null;
+        return num * 1000;
+      }
+      const num = parseFloat(value);
+      return Number.isNaN(num) ? null : num;
+    }
+
+    function formatValue(num, baseRaw) {
+      const base = String(baseRaw).trim().toLowerCase();
+      if (base.endsWith('k')) {
+        const baseNum = parseFloat(base.slice(0, -1));
+        const decimals = Number.isInteger(baseNum) ? 0 : ((baseNum.toString().split('.')[1] || '').length);
+        return (num / 1000).toFixed(decimals) + 'k';
+      }
+      return Math.round(num).toString();
+    }
+
+    function applyPlating() {
+      const multiplier = 1 + parseFloat(platingSelect.value || '0');
+      table.querySelectorAll('td[data-base]').forEach(cell => {
+        const base = cell.dataset.base;
+        const parsed = parseValue(base);
+        cell.textContent = parsed === null ? base : formatValue(parsed * multiplier, base);
+      });
+      updateInfo(lockedCell || previewCell);
+    }
+
+    function clearClasses() {
+      table.querySelectorAll('.row-active, .col-active, .selected-cell, .locked-cell, .header-active').forEach(el => {
+        el.classList.remove('row-active', 'col-active', 'selected-cell', 'locked-cell', 'header-active');
+      });
+    }
+
+    function updateInfo(cell) {
+      if (!cell) {
+        bigLine.textContent = 'No matchup selected yet.';
+        subLine.textContent = 'Hover or tap a value in the table to see the full row and column.';
+        lockPill.textContent = 'Preview';
+        lockPill.classList.remove('locked');
+        return;
+      }
+
+      const attacker = cell.dataset.attacker;
+      const target = cell.dataset.target;
+      const bullets = cell.textContent;
+      const base = cell.dataset.base;
+      const plating = platingSelect.options[platingSelect.selectedIndex].text;
+
+      bigLine.textContent = attacker + ' → ' + target + ' = ' + bullets + ' bullets';
+      subLine.textContent = 'Base value: ' + base + '. Current plating: ' + plating + '.';
+      if (lockedCell === cell) {
+        lockPill.textContent = 'Locked';
+        lockPill.classList.add('locked');
+      } else {
+        lockPill.textContent = 'Preview';
+        lockPill.classList.remove('locked');
+      }
+    }
+
+    function render() {
+      clearClasses();
+
+      const cell = lockedCell || previewCell;
+      if (!cell) {
+        updateInfo(null);
+        return;
+      }
+
+      activeRow = cell.dataset.row;
+      activeCol = cell.dataset.col;
+
+      table.querySelectorAll('[data-row="' + activeRow + '"]').forEach(el => el.classList.add('row-active'));
+      table.querySelectorAll('[data-col="' + activeCol + '"]').forEach(el => el.classList.add('col-active'));
+
+      const rowHead = table.querySelector('.row-header[data-row="' + activeRow + '"]');
+      const colHead = table.querySelector('.col-header[data-col="' + activeCol + '"]');
+      if (rowHead) rowHead.classList.add('header-active');
+      if (colHead) colHead.classList.add('header-active');
+
+      if (previewCell && previewCell !== lockedCell) previewCell.classList.add('selected-cell');
+      if (lockedCell) lockedCell.classList.add('locked-cell');
+
+      updateInfo(cell);
+    }
+
+    function setPreview(cell) {
+      if (lockedCell) return;
+      previewCell = cell;
+      attackerSelect.value = cell.dataset.attacker;
+      targetSelect.value = cell.dataset.target;
+      render();
+    }
+
+    function toggleLock(cell) {
+      if (lockedCell === cell) {
+        lockedCell = null;
+        previewCell = cell;
+      } else {
+        lockedCell = cell;
+        previewCell = null;
+      }
+      attackerSelect.value = cell.dataset.attacker;
+      targetSelect.value = cell.dataset.target;
+      if (navigator.vibrate) navigator.vibrate(18);
+      render();
+    }
+
+    function clearAll() {
+      previewCell = null;
+      lockedCell = null;
+      activeRow = null;
+      activeCol = null;
+      attackerSelect.value = '';
+      targetSelect.value = '';
+      render();
+    }
+
+    function findCell(attacker, target) {
+      const cells = Array.from(table.querySelectorAll('td[data-attacker][data-target]'));
+      return cells.find(c => c.dataset.attacker === attacker && c.dataset.target === target) || null;
+    }
+
+    const tdCells = table.querySelectorAll('td[data-row][data-col]');
+    tdCells.forEach(cell => {
+      cell.addEventListener('mouseenter', () => setPreview(cell));
+      cell.addEventListener('click', () => toggleLock(cell));
+      cell.addEventListener('touchstart', () => {
+        if (!lockedCell) setPreview(cell);
+      }, { passive: true });
+      cell.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          toggleLock(cell);
+        }
+      });
+    });
+
+    table.addEventListener('mouseleave', () => {
+      if (!lockedCell) {
+        previewCell = null;
+        render();
+      }
+    });
+
+    findBtn.addEventListener('click', () => {
+      const attacker = attackerSelect.value;
+      const target = targetSelect.value;
+      if (!attacker || !target) return;
+
+      const cell = findCell(attacker, target);
+      if (!cell) return;
+
+      lockedCell = cell;
+      previewCell = null;
+      render();
+      cell.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
+    });
+
+    clearBtn.addEventListener('click', clearAll);
+    platingSelect.addEventListener('change', applyPlating);
+
+    applyPlating();
+    render();
+  </script>
+</body>
+</html>
